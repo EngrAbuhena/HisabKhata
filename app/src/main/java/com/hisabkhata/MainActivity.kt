@@ -48,7 +48,8 @@ class MainActivity : ComponentActivity() {
             val account by session.account.collectAsStateWithLifecycle()
             val appMode by preferences.appMode.collectAsStateWithLifecycle()
             val rememberMe by preferences.rememberMe.collectAsStateWithLifecycle()
-            HisabKhataTheme(darkTheme = dark) {
+            val palette by preferences.colorPalette.collectAsStateWithLifecycle()
+            HisabKhataTheme(darkTheme = dark, palette = palette) {
                 when (appMode) {
                     AppMode.UNSET -> ModeSelectionScreen(
                         onSelectLocalOnly = { preferences.setAppMode(AppMode.LOCAL_ONLY) },

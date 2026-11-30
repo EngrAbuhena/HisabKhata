@@ -411,4 +411,9 @@ People created: %4$d</string>
     <string name="auth_remember_me">Remember Me</string>
     <string name="settings_switch_to_full">Switch to FULL</string>
     <string name="settings_switch_to_full_desc">Sign in to enable cloud sync</string>
+    <string name="notepad_category_label">Category</string>
+    <string name="settings_color_theme">Color Theme</string>
+    <string name="theme_emerald_ledger">Emerald Ledger</string>
+    <string name="theme_midnight_indigo">Midnight Indigo</string>
+    <string name="theme_forest_gold">Forest &amp; Gold</string>
 </resources>

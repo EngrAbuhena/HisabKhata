@@ -160,7 +160,7 @@ private fun NoteCard(
     onDelete: () -> Unit
 ) {
     val dateLabel = remember(note.updatedAtMs) {
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(note.updatedAtMs))
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(note.updatedAtMs))
     }
     Card(
         modifier = Modifier
@@ -223,7 +223,7 @@ private fun NoteCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = dateLabel,
+                    text = "${note.category.ifBlank { "Uncategorized" }} • $dateLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

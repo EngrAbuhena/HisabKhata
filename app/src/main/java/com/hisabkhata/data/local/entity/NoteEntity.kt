@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
 )
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val category: String = "Uncategorized",
     val title: String = "",
     val body: String = "",
     val isPublic: Boolean = false,

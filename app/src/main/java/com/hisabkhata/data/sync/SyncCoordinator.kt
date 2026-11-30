@@ -57,6 +57,7 @@ class SyncCoordinator @Inject constructor(
         val account = session.currentUserId() ?: return@withLock null
         mutableState.value = mutableState.value.copy(status = SyncStatus.SYNCING)
         val pass = try {
+            store.adoptUnqueued(account)
             val sent = engine.push(account)
             // A pull failure must not lose the upload result; it only means the
             // device keeps working from its local cache until the next refresh.

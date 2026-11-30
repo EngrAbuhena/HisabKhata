@@ -18,6 +18,9 @@ interface NoteDao {
     )
     fun observeActiveNotes(): Flow<List<NoteEntity>>
 
+    @Query("SELECT * FROM notes WHERE isMine = 1 AND deletedAtMs IS NULL")
+    suspend fun findAllMineActive(): List<NoteEntity>
+
     @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): NoteEntity?
 

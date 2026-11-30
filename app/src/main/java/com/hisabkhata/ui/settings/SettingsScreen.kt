@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -45,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisabkhata.BuildConfig
 import com.hisabkhata.R
 import com.hisabkhata.data.cloud.CloudSession
+import com.hisabkhata.data.settings.AppColorPalette
 import com.hisabkhata.data.settings.AppLanguage
 import com.hisabkhata.data.settings.AppMode
 import com.hisabkhata.data.settings.AppPreferences
@@ -65,10 +68,16 @@ class SettingsViewModel @Inject constructor(
     val theme = preferences.theme
     val language = preferences.language
     val appMode = preferences.appMode
+    val colorPalette = preferences.colorPalette
     val account = session.account
     val syncState = sync.state
     fun setTheme(mode: ThemeMode) = preferences.setTheme(mode)
     fun setLanguage(language: AppLanguage) = preferences.setLanguage(language)
+    fun setColorPalette(palette: AppColorPalette) = preferences.setColorPalette(palette)
+    fun signInFromLocal() {
+        preferences.setRememberMe(false)
+        preferences.setAppMode(AppMode.FULL)
+    }
 
     init { viewModelScope.launch { sync.refreshCounts() } }
 
@@ -93,6 +102,14 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val account by viewModel.account.collectAsStateWithLifecycle()
             val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+            if (account == null) {
+                OutlinedButton(
+                    onClick = { viewModel.signInFromLocal() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.settings_switch_to_full))
+                }
+            }
             AccountCard(
                 email = account?.email,
                 syncState = syncState,
@@ -139,6 +156,32 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
             Text(stringResource(R.string.settings_data), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
             SettingsAction(R.string.settings_export_import, R.string.settings_export_import_desc, onTransfer)
             SettingsAction(R.string.settings_backup, R.string.settings_backup_desc, onBackup)
+            val currentPalette by viewModel.colorPalette.collectAsStateWithLifecycle()
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_color_theme), style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    ) {
+                        FilterChip(
+                            selected = currentPalette == AppColorPalette.EMERALD_LEDGER,
+                            onClick = { viewModel.setColorPalette(AppColorPalette.EMERALD_LEDGER) },
+                            label = { Text(stringResource(R.string.theme_emerald_ledger)) }
+                        )
+                        FilterChip(
+                            selected = currentPalette == AppColorPalette.MIDNIGHT_INDIGO,
+                            onClick = { viewModel.setColorPalette(AppColorPalette.MIDNIGHT_INDIGO) },
+                            label = { Text(stringResource(R.string.theme_midnight_indigo)) }
+                        )
+                        FilterChip(
+                            selected = currentPalette == AppColorPalette.FOREST_GOLD,
+                            onClick = { viewModel.setColorPalette(AppColorPalette.FOREST_GOLD) },
+                            label = { Text(stringResource(R.string.theme_forest_gold)) }
+                        )
+                    }
+                }
+            }
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleMedium)
@@ -159,7 +202,7 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
                     text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    color = androidx.compose.ui.graphics.Color.Black,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
                 Text(
