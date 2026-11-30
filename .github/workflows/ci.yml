@@ -16,10 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android SDK components
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Check Bengali translations
         run: python3 scripts/check_translations.py
       - name: Check for leaked Supabase secrets
