@@ -1,53 +1,98 @@
 package com.hisabkhata.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.hisabkhata.data.settings.AppColorPalette
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF0F6952),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFC8EFDE),
-    onPrimaryContainer = Color(0xFF002116),
-    secondary = Color(0xFF52655C),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD5E8DC),
-    onSecondaryContainer = Color(0xFF102018),
-    tertiary = Color(0xFF80591B),
-    surface = Color(0xFFF7FAF6),
-    onSurface = Color(0xFF191D1B),
-    surfaceVariant = Color(0xFFDBE5DD),
-    onSurfaceVariant = Color(0xFF3F4943),
-    outline = Color(0xFF6F7972),
-    error = Color(0xFFBA1A1A)
+private val EmeraldLight = lightColorScheme(
+    primary = Color(0xFF0F766E),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCFBF1),
+    onPrimaryContainer = Color(0xFF134E4A),
+    secondary = Color(0xFFD97706),
+    onSecondary = Color.White,
+    background = Color(0xFFF8FAFC),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFE2E8F0)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF85D6B6),
-    onPrimary = Color(0xFF003829),
-    primaryContainer = Color(0xFF00513D),
-    onPrimaryContainer = Color(0xFFC8EFDE),
-    secondary = Color(0xFFB9CCC0),
-    onSecondary = Color(0xFF25342C),
-    secondaryContainer = Color(0xFF3B4B41),
-    onSecondaryContainer = Color(0xFFD5E8DC),
-    tertiary = Color(0xFFF1C27D),
-    surface = Color(0xFF101512),
-    onSurface = Color(0xFFDFE4DF),
-    surfaceVariant = Color(0xFF3F4943),
-    onSurfaceVariant = Color(0xFFBFC9C1),
-    outline = Color(0xFF89938B),
-    error = Color(0xFFFFB4AB)
+private val EmeraldDark = darkColorScheme(
+    primary = Color(0xFF2DD4BF),
+    onPrimary = Color(0xFF042F2E),
+    primaryContainer = Color(0xFF115E59),
+    onPrimaryContainer = Color(0xFFCCFBF1),
+    secondary = Color(0xFFFBBF24),
+    onSecondary = Color(0xFF451A03),
+    background = Color(0xFF0F172A),
+    surface = Color(0xFF1E293B),
+    surfaceVariant = Color(0xFF334155)
+)
+
+private val IndigoLight = lightColorScheme(
+    primary = Color(0xFF3730A3),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE0E7FF),
+    onPrimaryContainer = Color(0xFF1E1B4B),
+    secondary = Color(0xFF059669),
+    onSecondary = Color.White,
+    background = Color(0xFFF9FAFB),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFE5E7EB)
+)
+
+private val IndigoDark = darkColorScheme(
+    primary = Color(0xFF818CF8),
+    onPrimary = Color(0xFF1E1B4B),
+    primaryContainer = Color(0xFF312E81),
+    onPrimaryContainer = Color(0xFFE0E7FF),
+    secondary = Color(0xFF34D399),
+    onSecondary = Color(0xFF064E3B),
+    background = Color(0xFF111827),
+    surface = Color(0xFF1F2937),
+    surfaceVariant = Color(0xFF374151)
+)
+
+private val ForestLight = lightColorScheme(
+    primary = Color(0xFF1B5E20),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFC8E6C9),
+    onPrimaryContainer = Color(0xFF0D3B10),
+    secondary = Color(0xFFB45309),
+    onSecondary = Color.White,
+    background = Color(0xFFFAFDF9),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFE8F5E9)
+)
+
+private val ForestDark = darkColorScheme(
+    primary = Color(0xFF66BB6A),
+    onPrimary = Color(0xFF0D3B10),
+    primaryContainer = Color(0xFF1B5E20),
+    onPrimaryContainer = Color(0xFFC8E6C9),
+    secondary = Color(0xFFF59E0B),
+    onSecondary = Color(0xFF451A03),
+    background = Color(0xFF0D140E),
+    surface = Color(0xFF162118),
+    surfaceVariant = Color(0xFF233326)
 )
 
 @Composable
-fun HisabKhataTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun HisabKhataTheme(
+    darkTheme: Boolean,
+    palette: AppColorPalette = AppColorPalette.EMERALD_LEDGER,
+    content: @Composable () -> Unit
+) {
+    val colors = when (palette) {
+        AppColorPalette.EMERALD_LEDGER -> if (darkTheme) EmeraldDark else EmeraldLight
+        AppColorPalette.MIDNIGHT_INDIGO -> if (darkTheme) IndigoDark else IndigoLight
+        AppColorPalette.FOREST_GOLD -> if (darkTheme) ForestDark else ForestLight
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = MaterialTheme.typography,
+        colorScheme = colors,
+        typography = HisabKhataTypography,
         content = content
     )
 }

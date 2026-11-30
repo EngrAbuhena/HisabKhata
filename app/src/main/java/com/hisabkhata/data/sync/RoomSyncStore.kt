@@ -137,4 +137,35 @@ class RoomSyncStore @Inject constructor(private val db: HisabDatabase) : SyncSto
 
     /** Sign-out cleanup: this account's queue only. */
     suspend fun forgetAccount(accountId: String) = dao.deleteForAccount(accountId)
+
+    /**
+     * Queues any local rows created before sign-in (or while in Local Only mode)
+     * that do not yet have a cloud id or an outbox entry.
+     */
+    suspend fun adoptUnqueued(accountId: String) = db.withTransaction {
+        val people = db.personDao().findAll()
+        for (p in people) {
+            if (dao.cloudId(SyncEntity.PERSON.name, p.id) == null && dao.existing(SyncEntity.PERSON.name, p.id) == null) {
+                enqueue(accountId, SyncEntity.PERSON, SyncOperation.UPSERT, p.id)
+            }
+        }
+        val loans = db.loanEntryDao().findAll()
+        for (l in loans) {
+            if (dao.cloudId(SyncEntity.LOAN.name, l.id) == null && dao.existing(SyncEntity.LOAN.name, l.id) == null) {
+                enqueue(accountId, SyncEntity.LOAN, SyncOperation.UPSERT, l.id)
+            }
+        }
+        val cash = db.cashEntryDao().findAll()
+        for (c in cash) {
+            if (dao.cloudId(SyncEntity.CASH.name, c.id) == null && dao.existing(SyncEntity.CASH.name, c.id) == null) {
+                enqueue(accountId, SyncEntity.CASH, SyncOperation.UPSERT, c.id)
+            }
+        }
+        val notes = db.noteDao().findAllMineActive()
+        for (n in notes) {
+            if (dao.cloudId(SyncEntity.NOTE.name, n.id) == null && dao.existing(SyncEntity.NOTE.name, n.id) == null) {
+                enqueue(accountId, SyncEntity.NOTE, SyncOperation.UPSERT, n.id)
+            }
+        }
+    }
 }

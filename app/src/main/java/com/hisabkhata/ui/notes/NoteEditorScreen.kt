@@ -98,12 +98,28 @@ fun NoteEditorScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-            } else if (state.saved) {
-                Text(
-                    text = stringResource(R.string.notepad_saved_status),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = state.category,
+                    onValueChange = viewModel::onCategoryChange,
+                    label = { Text(stringResource(R.string.notepad_category_label)) },
+                    singleLine = true,
+                    readOnly = !state.isMine,
+                    modifier = Modifier.weight(1f)
                 )
+                if (state.isMine && state.saved) {
+                    Text(
+                        text = stringResource(R.string.notepad_saved_status),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
 
             OutlinedTextField(

@@ -16,6 +16,7 @@ import javax.inject.Inject
 
 data class NoteEditorUiState(
     val noteId: Long? = null,
+    val category: String = "Uncategorized",
     val title: String = "",
     val body: String = "",
     val isPublic: Boolean = false,
@@ -45,6 +46,7 @@ class NoteEditorViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             noteId = note.id,
+                            category = note.category,
                             title = note.title,
                             body = note.body,
                             isPublic = note.isPublic,
@@ -60,6 +62,12 @@ class NoteEditorViewModel @Inject constructor(
             }
             _state.update { it.copy(loaded = true) }
         }
+    }
+
+    fun onCategoryChange(value: String) {
+        if (!_state.value.isMine) return
+        _state.update { it.copy(category = value.take(60), saved = false) }
+        scheduleAutoSave()
     }
 
     fun onTitleChange(value: String) {
@@ -117,6 +125,7 @@ class NoteEditorViewModel @Inject constructor(
         if (s.title.trim().isEmpty() && s.body.trim().isEmpty()) return
         val id = repo.saveNote(
             id = s.noteId,
+            category = s.category,
             title = s.title,
             body = s.body,
             isPublic = s.isPublic,

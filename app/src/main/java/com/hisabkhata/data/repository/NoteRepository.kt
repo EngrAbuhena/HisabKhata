@@ -22,12 +22,14 @@ class NoteRepository @Inject constructor(
 
     suspend fun saveNote(
         id: Long?,
+        category: String = "Uncategorized",
         title: String,
         body: String,
         isPublic: Boolean,
         showAuthor: Boolean,
         pinned: Boolean
     ): Long {
+        val cleanCategory = category.trim().ifEmpty { "Uncategorized" }.take(60)
         val trimmedTitle = title.trim().take(200)
         val cleanShowAuthor = isPublic && showAuthor
         val now = System.currentTimeMillis()
@@ -35,6 +37,7 @@ class NoteRepository @Inject constructor(
             return sync.track(session.currentUserId(), SyncEntity.NOTE, SyncOperation.UPSERT) {
                 val newId = dao.insert(
                     NoteEntity(
+                        category = cleanCategory,
                         title = trimmedTitle,
                         body = body,
                         isPublic = isPublic,
@@ -52,6 +55,7 @@ class NoteRepository @Inject constructor(
             sync.track(session.currentUserId(), SyncEntity.NOTE, SyncOperation.UPSERT) {
                 dao.update(
                     existing.copy(
+                        category = cleanCategory,
                         title = trimmedTitle,
                         body = body,
                         isPublic = isPublic,

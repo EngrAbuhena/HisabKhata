@@ -402,4 +402,9 @@
     <string name="auth_remember_me">আমাকে মনে রাখুন</string>
     <string name="settings_switch_to_full">পূর্ণ সংস্করণে (FULL) যান</string>
     <string name="settings_switch_to_full_desc">ক্লাউড সিঙ্ক চালু করতে সাইন ইন করুন</string>
+    <string name="notepad_category_label">ক্যাটাগরি</string>
+    <string name="settings_color_theme">কালার থিম</string>
+    <string name="theme_emerald_ledger">এমারেল্ড লেজার</string>
+    <string name="theme_midnight_indigo">মিডনাইট ইন্ডিগো</string>
+    <string name="theme_forest_gold">ফরেস্ট ও গোল্ড</string>
 </resources>

@@ -26,8 +26,8 @@ import com.hisabkhata.data.local.entity.SyncOutboxEntity
         SyncIdEntity::class,
         SyncOutboxEntity::class
     ],
-    // v2 adds only the sync tables; v3 adds the local notes table.
-    version = 3,
+    // v2 adds only the sync tables; v3 adds the local notes table; v4 adds note category.
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -49,6 +49,6 @@ abstract class HisabDatabase : RoomDatabase() {
          */
         fun builder(context: Context): RoomDatabase.Builder<HisabDatabase> =
             Room.databaseBuilder(context, HisabDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

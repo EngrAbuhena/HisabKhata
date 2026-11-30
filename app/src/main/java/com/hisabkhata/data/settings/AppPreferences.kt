@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class AppMode { UNSET, LOCAL_ONLY, FULL }
+enum class AppColorPalette { EMERALD_LEDGER, MIDNIGHT_INDIGO, FOREST_GOLD }
 
 @Singleton
 class AppPreferences @Inject constructor(@ApplicationContext context: Context) : AutomaticBackupState {
@@ -43,6 +44,12 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) :
     private val mutableRememberMe = MutableStateFlow(prefs.getBoolean("remember_me", false))
     val rememberMe = mutableRememberMe.asStateFlow()
 
+    private val mutableColorPalette = MutableStateFlow(
+        AppColorPalette.entries.firstOrNull { it.name == prefs.getString("color_palette", AppColorPalette.EMERALD_LEDGER.name) }
+            ?: AppColorPalette.EMERALD_LEDGER
+    )
+    val colorPalette = mutableColorPalette.asStateFlow()
+
     fun setAppMode(mode: AppMode) {
         prefs.edit().putString("app_mode", mode.name).apply()
         mutableAppMode.value = mode
@@ -51,6 +58,11 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) :
     fun setRememberMe(remember: Boolean) {
         prefs.edit().putBoolean("remember_me", remember).apply()
         mutableRememberMe.value = remember
+    }
+
+    fun setColorPalette(palette: AppColorPalette) {
+        prefs.edit().putString("color_palette", palette.name).apply()
+        mutableColorPalette.value = palette
     }
 
     fun setTheme(mode: ThemeMode) { prefs.edit().putString("theme", mode.name).apply(); mutableTheme.value = mode }
