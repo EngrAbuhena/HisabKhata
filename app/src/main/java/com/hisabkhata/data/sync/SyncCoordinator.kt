@@ -2,6 +2,7 @@ package com.hisabkhata.data.sync
 
 import com.hisabkhata.data.cloud.CloudPull
 import com.hisabkhata.data.cloud.CloudSession
+import com.hisabkhata.data.settings.AppPreferences
 import com.hisabkhata.domain.sync.SyncEngine
 import com.hisabkhata.domain.sync.SyncPass
 import javax.inject.Inject
@@ -34,7 +35,8 @@ class SyncCoordinator @Inject constructor(
     private val engine: SyncEngine,
     private val store: RoomSyncStore,
     private val pull: CloudPull,
-    private val session: CloudSession
+    private val session: CloudSession,
+    private val preferences: AppPreferences
 ) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow(SyncUiState())
@@ -57,6 +59,7 @@ class SyncCoordinator @Inject constructor(
         val account = session.currentUserId() ?: return@withLock null
         mutableState.value = mutableState.value.copy(status = SyncStatus.SYNCING)
         val pass = try {
+            store.resetPendingAttempts(account)
             store.adoptUnqueued(account)
             val sent = engine.push(account)
             // A pull failure must not lose the upload result; it only means the
@@ -77,12 +80,16 @@ class SyncCoordinator @Inject constructor(
         }
         if (session.currentUserId() != account) return@withLock null
         val conflicts = store.countConflicts(account)
+        val nextStatus = when {
+            conflicts > 0 -> SyncStatus.ACTION_NEEDED
+            pass.remaining > 0 -> SyncStatus.WAITING
+            else -> SyncStatus.SYNCED
+        }
+        if (nextStatus == SyncStatus.SYNCED) {
+            preferences.setLastSyncedAt(System.currentTimeMillis())
+        }
         mutableState.value = SyncUiState(
-            status = when {
-                conflicts > 0 -> SyncStatus.ACTION_NEEDED
-                pass.remaining > 0 -> SyncStatus.WAITING
-                else -> SyncStatus.SYNCED
-            },
+            status = nextStatus,
             pending = pass.remaining,
             conflicts = conflicts,
             detail = pass.lastError

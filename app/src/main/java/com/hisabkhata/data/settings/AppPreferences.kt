@@ -36,6 +36,14 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) :
     private val mutableLastAutomatic = MutableStateFlow(prefs.getLong("last_automatic_drive_backup", 0L))
     val lastAutomaticDriveBackup = mutableLastAutomatic.asStateFlow()
 
+    private val mutableLastSyncedAt = MutableStateFlow(prefs.getLong("last_synced_at", 0L).takeIf { it > 0L })
+    val lastSyncedAt = mutableLastSyncedAt.asStateFlow()
+
+    fun setLastSyncedAt(timeMs: Long) {
+        prefs.edit().putLong("last_synced_at", timeMs).apply()
+        mutableLastSyncedAt.value = timeMs
+    }
+
     private val mutableAppMode = MutableStateFlow(
         AppMode.entries.firstOrNull { it.name == prefs.getString("app_mode", AppMode.UNSET.name) } ?: AppMode.UNSET
     )

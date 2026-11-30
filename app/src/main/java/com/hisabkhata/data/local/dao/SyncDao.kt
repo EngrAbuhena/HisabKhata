@@ -77,6 +77,9 @@ interface SyncDao {
     @Query("UPDATE sync_outbox SET state = 'CONFLICT', lastError = :reason WHERE id = :id")
     suspend fun markConflict(id: Long, reason: String): Int
 
+    @Query("UPDATE sync_outbox SET attempts = 0, lastError = NULL WHERE accountId = :accountId AND state = 'PENDING'")
+    suspend fun resetPendingAttempts(accountId: String): Int
+
     /** Account-scoped purge used by sign-out cleanup; never touches other accounts. */
     @Query("DELETE FROM sync_outbox WHERE accountId = :accountId")
     suspend fun deleteForAccount(accountId: String): Int

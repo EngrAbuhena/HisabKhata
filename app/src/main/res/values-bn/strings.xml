@@ -407,4 +407,32 @@
     <string name="theme_emerald_ledger">এমারেল্ড লেজার</string>
     <string name="theme_midnight_indigo">মিডনাইট ইন্ডিগো</string>
     <string name="theme_forest_gold">ফরেস্ট ও গোল্ড</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_dashboard_title">অ্যাডমিন ড্যাশবোর্ড</string>
+    <string name="admin_dashboard_subtitle">ব্যবহারকারী, রোল এবং পাবলিক নোট পরিচালনা করুন</string>
+    <string name="admin_tab_users">ব্যবহারকারী</string>
+    <string name="admin_tab_notes">পাবলিক নোট</string>
+    <string name="admin_tab_events">অডিট লগ</string>
+    <string name="admin_kpi_total">মোট ব্যবহারকারী</string>
+    <string name="admin_kpi_active">সক্রিয়</string>
+    <string name="admin_kpi_disabled">নিষ্ক্রিয়</string>
+    <string name="admin_kpi_notes">পাবলিক নোট</string>
+    <string name="admin_search_users">ব্যবহারকারী খুঁজুন…</string>
+    <string name="admin_enable">সক্রিয় করুন</string>
+    <string name="admin_disable">নিষ্ক্রিয় করুন</string>
+    <string name="admin_make_admin">অ্যাডমিন করুন</string>
+    <string name="admin_make_user">ইউজার করুন</string>
+    <string name="admin_no_events">কোনো অডিট ইভেন্ট নেই।</string>
+    <string name="admin_refresh">রিফ্রেশ</string>
+    <string name="admin_create_user">নতুন ব্যবহারকারী তৈরি করুন</string>
+    <string name="admin_user_email">ইমেইল</string>
+    <string name="admin_user_password">পাসওয়ার্ড (কমপক্ষে 6 অক্ষর)</string>
+    <string name="admin_user_name">নাম (ঐচ্ছিক)</string>
+    <string name="admin_user_role">রোল</string>
+    <string name="admin_role_user">ইউজার</string>
+    <string name="admin_role_admin">অ্যাডমিন</string>
+    <string name="admin_create_submit">তৈরি করুন</string>
+    <string name="settings_sync_success">সফলভাবে সিঙ্ক হয়েছে</string>
+    <string name="settings_last_synced">সর্বশেষ সিঙ্ক: %1$s</string>
 </resources>
