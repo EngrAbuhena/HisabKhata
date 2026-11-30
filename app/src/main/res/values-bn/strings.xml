@@ -427,7 +427,7 @@
     <string name="admin_refresh">রিফ্রেশ</string>
     <string name="admin_create_user">নতুন ব্যবহারকারী তৈরি করুন</string>
     <string name="admin_user_email">ইমেইল</string>
-    <string name="admin_user_password">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</string>
+    <string name="admin_user_password">পাসওয়ার্ড (কমপক্ষে 6 অক্ষর)</string>
     <string name="admin_user_name">নাম (ঐচ্ছিক)</string>
     <string name="admin_user_role">রোল</string>
     <string name="admin_role_user">ইউজার</string>
