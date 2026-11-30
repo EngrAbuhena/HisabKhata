@@ -70,12 +70,21 @@ class CloudGatewayImpl @Inject constructor(private val postgrest: Postgrest) : C
 
         if (record.cloudId == null) {
             // `owner_id` is defaulted from the caller's token server-side; it is never
-            // sent from the client.
-            val rows = postgrest[table]
-                .upsert(body, onConflict = "owner_id,client_id") {
-                    select(Columns.list("id", "updated_at"))
-                }
-                .decodeList<JsonObject>()
+            // sent from the client. `notes` omits `owner_id` from SELECT grants, so
+            // use plain insert there instead of `onConflict = "owner_id,client_id"`.
+            val rows = if (record.entry.entity == SyncEntity.NOTE) {
+                postgrest[table]
+                    .insert(body) {
+                        select(Columns.list("id", "updated_at"))
+                    }
+                    .decodeList<JsonObject>()
+            } else {
+                postgrest[table]
+                    .upsert(body, onConflict = "owner_id,client_id") {
+                        select(Columns.list("id", "updated_at"))
+                    }
+                    .decodeList<JsonObject>()
+            }
             val row = rows.firstOrNull()
             val id = row?.string("id")
             if (row == null || id == null) {

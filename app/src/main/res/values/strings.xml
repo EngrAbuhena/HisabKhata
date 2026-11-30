@@ -416,4 +416,32 @@ People created: %4$d</string>
     <string name="theme_emerald_ledger">Emerald Ledger</string>
     <string name="theme_midnight_indigo">Midnight Indigo</string>
     <string name="theme_forest_gold">Forest &amp; Gold</string>
+
+    <!-- Admin Dashboard -->
+    <string name="admin_dashboard_title">Admin Dashboard</string>
+    <string name="admin_dashboard_subtitle">Manage users, roles, and public notes</string>
+    <string name="admin_tab_users">Users</string>
+    <string name="admin_tab_notes">Public Notes</string>
+    <string name="admin_tab_events">Audit Log</string>
+    <string name="admin_kpi_total">Total Users</string>
+    <string name="admin_kpi_active">Active</string>
+    <string name="admin_kpi_disabled">Disabled</string>
+    <string name="admin_kpi_notes">Public Notes</string>
+    <string name="admin_search_users">Search users…</string>
+    <string name="admin_enable">Enable</string>
+    <string name="admin_disable">Disable</string>
+    <string name="admin_make_admin">Make Admin</string>
+    <string name="admin_make_user">Make User</string>
+    <string name="admin_no_events">No audit events available.</string>
+    <string name="admin_refresh">Refresh</string>
+    <string name="admin_create_user">Create User</string>
+    <string name="admin_user_email">Email</string>
+    <string name="admin_user_password">Password (min 6 chars)</string>
+    <string name="admin_user_name">Display name (optional)</string>
+    <string name="admin_user_role">Role</string>
+    <string name="admin_role_user">User</string>
+    <string name="admin_role_admin">Admin</string>
+    <string name="admin_create_submit">Create</string>
+    <string name="settings_sync_success">Successfully Synced</string>
+    <string name="settings_last_synced">Last synced: %1$s</string>
 </resources>

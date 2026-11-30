@@ -46,6 +46,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisabkhata.BuildConfig
 import com.hisabkhata.R
+import com.hisabkhata.data.cloud.AdminRepository
 import com.hisabkhata.data.cloud.CloudSession
 import com.hisabkhata.data.settings.AppColorPalette
 import com.hisabkhata.data.settings.AppLanguage
@@ -63,14 +64,18 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val session: CloudSession,
-    private val sync: SyncCoordinator
+    private val sync: SyncCoordinator,
+    private val adminRepo: AdminRepository
 ) : ViewModel() {
     val theme = preferences.theme
     val language = preferences.language
     val appMode = preferences.appMode
     val colorPalette = preferences.colorPalette
+    val lastSyncedAt = preferences.lastSyncedAt
     val account = session.account
     val syncState = sync.state
+    private val mutableRole = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val myRole: kotlinx.coroutines.flow.StateFlow<String?> = mutableRole
     fun setTheme(mode: ThemeMode) = preferences.setTheme(mode)
     fun setLanguage(language: AppLanguage) = preferences.setLanguage(language)
     fun setColorPalette(palette: AppColorPalette) = preferences.setColorPalette(palette)
@@ -79,7 +84,12 @@ class SettingsViewModel @Inject constructor(
         preferences.setAppMode(AppMode.FULL)
     }
 
-    init { viewModelScope.launch { sync.refreshCounts() } }
+    init {
+        viewModelScope.launch {
+            sync.refreshCounts()
+            mutableRole.value = adminRepo.fetchMyRole()
+        }
+    }
 
     fun syncNow() = viewModelScope.launch { sync.pushNow() }
 
@@ -93,7 +103,12 @@ class SettingsViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onTransfer: () -> Unit,
+    onBackup: () -> Unit,
+    onAdminDashboard: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val mode by viewModel.theme.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -102,6 +117,15 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val account by viewModel.account.collectAsStateWithLifecycle()
             val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+            val lastSyncedAt by viewModel.lastSyncedAt.collectAsStateWithLifecycle()
+            val myRole by viewModel.myRole.collectAsStateWithLifecycle()
+            if (myRole == "superadmin" || myRole == "admin") {
+                SettingsAction(
+                    title = R.string.admin_dashboard_title,
+                    subtitle = R.string.admin_dashboard_subtitle,
+                    onClick = onAdminDashboard
+                )
+            }
             if (account == null) {
                 OutlinedButton(
                     onClick = { viewModel.signInFromLocal() },
@@ -113,6 +137,7 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
             AccountCard(
                 email = account?.email,
                 syncState = syncState,
+                lastSyncedAt = lastSyncedAt,
                 onSyncNow = viewModel::syncNow,
                 onSignOut = viewModel::signOut
             )
@@ -232,6 +257,7 @@ fun SettingsScreen(onTransfer: () -> Unit, onBackup: () -> Unit, viewModel: Sett
 private fun AccountCard(
     email: String?,
     syncState: com.hisabkhata.data.sync.SyncUiState,
+    lastSyncedAt: Long?,
     onSyncNow: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -248,11 +274,31 @@ private fun AccountCard(
                 SyncStatus.SYNCING -> stringResource(R.string.settings_sync_now)
                 SyncStatus.ACTION_NEEDED -> latinStringResource(R.string.settings_sync_conflicts, syncState.conflicts)
                 SyncStatus.WAITING -> stringResource(R.string.settings_sync_offline)
-                SyncStatus.SYNCED, SyncStatus.IDLE ->
+                SyncStatus.SYNCED -> stringResource(R.string.settings_sync_success)
+                SyncStatus.IDLE ->
                     if (syncState.pending > 0) latinStringResource(R.string.settings_sync_pending, syncState.pending)
                     else stringResource(R.string.settings_sync_synced)
             }
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val detailColor = when (syncState.status) {
+                SyncStatus.SYNCED -> androidx.compose.ui.graphics.Color(0xFF2E7D32)
+                SyncStatus.WAITING, SyncStatus.ACTION_NEEDED -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = detailColor)
+            lastSyncedAt?.let { ts ->
+                val formatted = remember(ts) {
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(ts))
+                }
+                Text(
+                    text = stringResource(R.string.settings_last_synced, formatted),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            syncState.detail?.takeIf { it.isNotBlank() }?.let { err ->
+                Text(err, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onSyncNow) { Text(stringResource(R.string.settings_sync_now)) }
                 TextButton(onClick = { if (syncState.pending > 0) confirmSignOut = true else onSignOut() }) {

@@ -41,6 +41,7 @@ import com.hisabkhata.ui.transfer.ImportScreen
 import com.hisabkhata.ui.loan.PeopleScreen
 import com.hisabkhata.ui.loan.PersonEditorScreen
 import com.hisabkhata.ui.loan.PersonLedgerScreen
+import com.hisabkhata.ui.admin.AdminDashboardScreen
 import com.hisabkhata.ui.loan.LoanEntryEditorScreen
 import com.hisabkhata.ui.notes.NoteEditorScreen
 import com.hisabkhata.ui.notes.NotepadScreen
@@ -65,6 +66,7 @@ private object Routes {
     const val EXPORT_PERSON = "export/person/{personId}"
     const val IMPORT = "import"
     const val BACKUP = "backup"
+    const val ADMIN_DASHBOARD = "admin-dashboard"
     fun editCash(id: Long) = "cash/edit/$id"
     fun personLedger(id: Long) = "person/$id"
     fun editPerson(id: Long) = "person/$id/edit"
@@ -186,7 +188,14 @@ fun HisabKhataRoot() {
                 NoteEditorScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(onTransfer = { navController.navigate(Routes.TRANSFER) }, onBackup = { navController.navigate(Routes.BACKUP) })
+                SettingsScreen(
+                    onTransfer = { navController.navigate(Routes.TRANSFER) },
+                    onBackup = { navController.navigate(Routes.BACKUP) },
+                    onAdminDashboard = { navController.navigate(Routes.ADMIN_DASHBOARD) }
+                )
+            }
+            composable(Routes.ADMIN_DASHBOARD) {
+                AdminDashboardScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.TRANSFER) {
                 TransferHomeScreen(onBack = { navController.popBackStack() }, onExport = { navController.navigate(Routes.EXPORT) }, onImport = { navController.navigate(Routes.IMPORT) })

@@ -138,6 +138,8 @@ class RoomSyncStore @Inject constructor(private val db: HisabDatabase) : SyncSto
     /** Sign-out cleanup: this account's queue only. */
     suspend fun forgetAccount(accountId: String) = dao.deleteForAccount(accountId)
 
+    suspend fun resetPendingAttempts(accountId: String) { dao.resetPendingAttempts(accountId) }
+
     /**
      * Queues any local rows created before sign-in (or while in Local Only mode)
      * that do not yet have a cloud id or an outbox entry.
