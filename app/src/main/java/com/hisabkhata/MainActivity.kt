@@ -49,6 +49,18 @@ class MainActivity : ComponentActivity() {
             val appMode by preferences.appMode.collectAsStateWithLifecycle()
             val rememberMe by preferences.rememberMe.collectAsStateWithLifecycle()
             val palette by preferences.colorPalette.collectAsStateWithLifecycle()
+            androidx.compose.runtime.LaunchedEffect(appMode, rememberMe, account) {
+                if (appMode == AppMode.FULL && rememberMe && account == null) {
+                    val token = preferences.savedRefreshToken()
+                    val ok = token != null && session.restoreSession(token)
+                    if (ok) {
+                        preferences.setSavedRefreshToken(session.currentRefreshToken())
+                    } else {
+                        preferences.setRememberMe(false)
+                        preferences.setSavedRefreshToken(null)
+                    }
+                }
+            }
             HisabKhataTheme(darkTheme = dark, palette = palette) {
                 when (appMode) {
                     AppMode.UNSET -> ModeSelectionScreen(

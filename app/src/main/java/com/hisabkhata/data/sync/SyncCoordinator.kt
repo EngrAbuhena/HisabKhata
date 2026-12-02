@@ -59,6 +59,11 @@ class SyncCoordinator @Inject constructor(
         val account = session.currentUserId() ?: return@withLock null
         mutableState.value = mutableState.value.copy(status = SyncStatus.SYNCING)
         val pass = try {
+            val prevAccount = preferences.lastAccountId()
+            if (prevAccount != null && prevAccount != account) {
+                store.clearLocalCache()
+            }
+            preferences.setLastAccountId(account)
             store.resetPendingAttempts(account)
             store.adoptUnqueued(account)
             val sent = engine.push(account)

@@ -44,6 +44,18 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) :
         mutableLastSyncedAt.value = timeMs
     }
 
+    fun savedRefreshToken(): String? = prefs.getString("saved_refresh_token", null)
+    fun setSavedRefreshToken(token: String?) {
+        if (token == null) prefs.edit().remove("saved_refresh_token").apply()
+        else prefs.edit().putString("saved_refresh_token", token).apply()
+    }
+
+    fun lastAccountId(): String? = prefs.getString("last_account_id", null)
+    fun setLastAccountId(accountId: String?) {
+        if (accountId == null) prefs.edit().remove("last_account_id").apply()
+        else prefs.edit().putString("last_account_id", accountId).apply()
+    }
+
     private val mutableAppMode = MutableStateFlow(
         AppMode.entries.firstOrNull { it.name == prefs.getString("app_mode", AppMode.UNSET.name) } ?: AppMode.UNSET
     )

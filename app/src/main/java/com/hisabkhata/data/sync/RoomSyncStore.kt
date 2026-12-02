@@ -140,6 +140,17 @@ class RoomSyncStore @Inject constructor(private val db: HisabDatabase) : SyncSto
 
     suspend fun resetPendingAttempts(accountId: String) { dao.resetPendingAttempts(accountId) }
 
+    /** Clears cached local rows when switching to a different account on the same device. */
+    suspend fun clearLocalCache() = db.withTransaction {
+        db.openHelper.writableDatabase.apply {
+            execSQL("DELETE FROM cash_entries")
+            execSQL("DELETE FROM loan_entries")
+            execSQL("DELETE FROM people")
+            execSQL("DELETE FROM notes")
+            execSQL("DELETE FROM sync_ids")
+        }
+    }
+
     /**
      * Queues any local rows created before sign-in (or while in Local Only mode)
      * that do not yet have a cloud id or an outbox entry.

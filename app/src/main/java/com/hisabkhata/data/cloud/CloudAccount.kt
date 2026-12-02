@@ -60,6 +60,22 @@ open class CloudSession @Inject constructor(private val auth: Auth?) {
         }
     }
 
+    fun currentRefreshToken(): String? = auth?.currentSessionOrNull()?.refreshToken
+
+    open suspend fun restoreSession(refreshToken: String): Boolean {
+        val auth = this.auth ?: return false
+        return try {
+            auth.refreshSession(refreshToken)
+            val user = auth.currentSessionOrNull()?.user ?: return false
+            mutableAccount.value = CloudAccount(user.id, user.email)
+            true
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun signOut() {
         // Local session state is cleared even if the network call fails, so the
         // app never keeps a stale owner visible to the next person using the phone.

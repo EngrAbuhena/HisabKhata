@@ -51,6 +51,9 @@ class SignInViewModel @Inject constructor(
             when (val outcome = session.signIn(email, password)) {
                 is SignInOutcome.Success -> {
                     preferences.setRememberMe(current.rememberMe)
+                    preferences.setSavedRefreshToken(
+                        if (current.rememberMe) session.currentRefreshToken() else null
+                    )
                     mutable.update { it.copy(working = false) }
                     // First sign-in pushes whatever was saved locally before sign-in.
                     sync.pushNow()

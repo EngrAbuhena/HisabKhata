@@ -81,6 +81,7 @@ class SettingsViewModel @Inject constructor(
     fun setColorPalette(palette: AppColorPalette) = preferences.setColorPalette(palette)
     fun signInFromLocal() {
         preferences.setRememberMe(false)
+        preferences.setSavedRefreshToken(null)
         preferences.setAppMode(AppMode.FULL)
     }
 

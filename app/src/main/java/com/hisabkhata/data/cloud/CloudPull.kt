@@ -55,12 +55,10 @@ class CloudPull @Inject constructor(
                 entity to row.localId
             }.toSet()
 
-        val people = fetch("people", "id,client_id,name,phone,note,type,updated_at")
-        val loans = fetch("loan_entries", "id,client_id,person_id,entry_date,loan,paid,description,created_at_ms,linked_cash_entry_id,updated_at")
-        val cash = fetch("cash_entries", "id,client_id,entry_date,deposit,cost,description,created_at_ms,linked_loan_entry_id,updated_at")
-        val notes = postgrest["notes_feed"]
-            .select(Columns.list("id", "client_id", "title", "body", "is_public", "show_author", "pinned", "updated_at", "is_mine", "author_display_name"))
-            .decodeList<JsonObject>()
+        val people = fetchPaged("people", "id,client_id,name,phone,note,type,updated_at,deleted_at")
+        val loans = fetchPaged("loan_entries", "id,client_id,person_id,entry_date,loan,paid,description,created_at_ms,linked_cash_entry_id,updated_at,deleted_at")
+        val cash = fetchPaged("cash_entries", "id,client_id,entry_date,deposit,cost,description,created_at_ms,linked_loan_entry_id,updated_at,deleted_at")
+        val notes = fetchPaged("notes_feed", "id,client_id,title,body,is_public,show_author,pinned,updated_at,is_mine,author_display_name")
 
         var report = PullReport()
         db.withTransaction {
@@ -73,13 +71,19 @@ class CloudPull @Inject constructor(
         return report
     }
 
-    private suspend fun fetch(table: String, columns: String): List<JsonObject> =
-        // PostgREST: an explicit `deleted_at=is.null` filter is applied by the caller
-        // through the column list; soft-deleted rows are filtered here for safety.
-        postgrest[table].select(Columns.list(*columns.split(",").toTypedArray())) {
-            filter { filter("deleted_at", io.github.jan.supabase.postgrest.query.filter.FilterOperator.IS, "null") }
-        }.decodeList<JsonObject>()
-            .filter { it.str("deleted_at") == null }
+    private suspend fun fetchPaged(table: String, columns: String): List<JsonObject> {
+        val all = mutableListOf<JsonObject>()
+        var offset = 0L
+        while (true) {
+            val batch = postgrest[table].select(Columns.list(*columns.split(",").toTypedArray())) {
+                range(offset, offset + PULL_BATCH - 1)
+            }.decodeList<JsonObject>()
+            all.addAll(batch)
+            if (batch.size < PULL_BATCH) break
+            offset += PULL_BATCH
+        }
+        return all
+    }
 
     // ------------------------------------------------------------------ people --
     private suspend fun applyPeople(rows: List<JsonObject>, pending: Set<Pair<SyncEntity, Long>>): PullReport {
@@ -89,6 +93,13 @@ class CloudPull @Inject constructor(
             val clientId = row.str("client_id") ?: continue
             val localId = sync.localIdForCloudId(SyncEntity.PERSON.name, cloudId)
                 ?: sync.findByClientId(SyncEntity.PERSON.name, clientId)?.localId
+            if (row.str("deleted_at") != null) {
+                if (localId != null && SyncEntity.PERSON to localId !in pending) {
+                    db.personDao().deleteById(localId)
+                    report = report.copy(removed = report.removed + 1)
+                }
+                continue
+            }
             val values = PersonEntity(
                 id = localId ?: 0,
                 name = row.str("name").orEmpty(),
@@ -122,6 +133,13 @@ class CloudPull @Inject constructor(
                 ?.let { sync.localIdForCloudId(SyncEntity.CASH.name, it) }
             val localId = sync.localIdForCloudId(SyncEntity.LOAN.name, cloudId)
                 ?: sync.findByClientId(SyncEntity.LOAN.name, clientId)?.localId
+            if (row.str("deleted_at") != null) {
+                if (localId != null && SyncEntity.LOAN to localId !in pending) {
+                    db.openHelper.writableDatabase.execSQL("DELETE FROM loan_entries WHERE id = ?", arrayOf(localId))
+                    report = report.copy(removed = report.removed + 1)
+                }
+                continue
+            }
             val values = LoanEntryEntity(
                 id = localId ?: 0,
                 personId = personLocal,
@@ -156,6 +174,13 @@ class CloudPull @Inject constructor(
                 ?.let { sync.localIdForCloudId(SyncEntity.LOAN.name, it) }
             val localId = sync.localIdForCloudId(SyncEntity.CASH.name, cloudId)
                 ?: sync.findByClientId(SyncEntity.CASH.name, clientId)?.localId
+            if (row.str("deleted_at") != null) {
+                if (localId != null && SyncEntity.CASH to localId !in pending) {
+                    db.openHelper.writableDatabase.execSQL("DELETE FROM cash_entries WHERE id = ?", arrayOf(localId))
+                    report = report.copy(removed = report.removed + 1)
+                }
+                continue
+            }
             val values = CashEntryEntity(
                 id = localId ?: 0,
                 date = row.long("entry_date") ?: 0,
@@ -248,6 +273,6 @@ class CloudPull @Inject constructor(
     private fun JsonObject.bool(key: String): Boolean? = runCatching { get(key)?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() }.getOrNull()
 
     private companion object {
-        const val PULL_BATCH = 1000
+        const val PULL_BATCH = 500
     }
 }
