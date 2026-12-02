@@ -1,6 +1,8 @@
 package com.hisabkhata.ui.admin
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,11 +11,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -39,6 +52,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,16 +90,13 @@ fun AdminDashboardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.admin_dashboard_title)) },
+                title = { Text(stringResource(R.string.admin_dashboard_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showCreateDialog = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.admin_create_user))
-                    }
                     IconButton(onClick = viewModel::refresh) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.admin_refresh))
                     }
@@ -96,7 +109,7 @@ fun AdminDashboardScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.loading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -105,15 +118,65 @@ fun AdminDashboardScreen(
                 Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            // KPI Summary Row
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                KpiCard(stringResource(R.string.admin_kpi_total), totalUsers.toString(), Modifier.weight(1f))
-                KpiCard(stringResource(R.string.admin_kpi_active), activeUsers.toString(), Modifier.weight(1f))
-                KpiCard(stringResource(R.string.admin_kpi_disabled), disabledUsers.toString(), Modifier.weight(1f))
-                KpiCard(stringResource(R.string.admin_kpi_notes), notesCount.toString(), Modifier.weight(1f))
+            // 2x2 KPI Grid
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                KpiCard(
+                    label = stringResource(R.string.admin_kpi_total),
+                    value = totalUsers.toString(),
+                    icon = Icons.Filled.Person,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                KpiCard(
+                    label = stringResource(R.string.admin_kpi_active),
+                    value = activeUsers.toString(),
+                    icon = Icons.Filled.CheckCircle,
+                    containerColor = Color(0xFFD1FAE5),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                KpiCard(
+                    label = stringResource(R.string.admin_kpi_disabled),
+                    value = disabledUsers.toString(),
+                    icon = Icons.Filled.Clear,
+                    containerColor = Color(0xFFFEE2E2),
+                    modifier = Modifier.weight(1f)
+                )
+                KpiCard(
+                    label = stringResource(R.string.admin_kpi_notes),
+                    value = notesCount.toString(),
+                    icon = Icons.Filled.Edit,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            // Tabs
+            // Quick Actions Row
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { showCreateDialog = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.admin_create_user), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (state.myRole == "superadmin") {
+                    OutlinedButton(
+                        onClick = { viewModel.selectTab(AdminTab.EVENTS) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Filled.List, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.admin_tab_events), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            // Section Tabs
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 FilterChip(
                     selected = state.tab == AdminTab.USERS,
@@ -228,17 +291,28 @@ fun AdminDashboardScreen(
 }
 
 @Composable
-private fun KpiCard(label: String, value: String, modifier: Modifier = Modifier) {
+private fun KpiCard(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    containerColor: Color,
+    modifier: Modifier = Modifier
+) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = Color(0xFF0F172A))
+            Column {
+                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF334155), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -250,33 +324,67 @@ private fun UserRowCard(
     onToggleStatus: () -> Unit,
     onToggleRole: () -> Unit
 ) {
+    val isActive = profile.status == "active"
+    val roleBg = when (profile.role) {
+        "superadmin" -> Color(0xFFFEF3C7)
+        "admin" -> Color(0xFFCCFBF1)
+        else -> Color(0xFFE2E8F0)
+    }
+    val roleFg = when (profile.role) {
+        "superadmin" -> Color(0xFF92400E)
+        "admin" -> Color(0xFF115E59)
+        else -> Color(0xFF334155)
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(profile.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text = "${profile.role.uppercase()} • ${profile.status.uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (profile.status == "active") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = profile.displayName.firstOrNull()?.uppercase() ?: "U",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(profile.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(2.dp))
+                    Surface(color = roleBg, shape = RoundedCornerShape(6.dp)) {
+                        Text(
+                            text = profile.role.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = roleFg,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                if (profile.role != "superadmin") {
+                    Switch(
+                        checked = isActive,
+                        onCheckedChange = { onToggleStatus() }
+                    )
+                }
             }
-            if (profile.role != "superadmin") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onToggleStatus) {
-                        Text(stringResource(if (profile.status == "active") R.string.admin_disable else R.string.admin_enable))
-                    }
-                    if (isSuperAdminCaller) {
-                        OutlinedButton(onClick = onToggleRole) {
-                            Text(stringResource(if (profile.role == "admin") R.string.admin_make_user else R.string.admin_make_admin))
-                        }
-                    }
+            if (profile.role != "superadmin" && isSuperAdminCaller) {
+                OutlinedButton(
+                    onClick = onToggleRole,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(if (profile.role == "admin") R.string.admin_make_user else R.string.admin_make_admin))
                 }
             }
         }
