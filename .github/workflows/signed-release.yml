@@ -28,9 +28,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # FIX: Initialize Android SDK and configure sdkmanager PATH
+      # Android SDK setup - FIXED
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -47,6 +50,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
+
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Required GitHub Actions secret $name is missing."
@@ -78,7 +82,7 @@ jobs:
 
           echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
 
-      # FIX: sdkmanager is now available through setup-android
+      # Install required Android SDK components
       - name: Install Android SDK components
         run: |
           sdkmanager --install \
