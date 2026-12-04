@@ -135,6 +135,13 @@ class RoomSyncStore @Inject constructor(private val db: HisabDatabase) : SyncSto
 
     suspend fun countConflicts(accountId: String): Int = dao.countConflicts(accountId)
 
+    suspend fun conflicts(accountId: String) = dao.conflicts(accountId)
+    suspend fun acceptLocalConflict(row: SyncOutboxEntity) = db.withTransaction {
+        // Explicit user-authorized overwrite; next upload is not based on the stale version.
+        dao.setKnownUpdatedAt(row.entity, row.localId, null)
+        dao.revive(row.id)
+    }
+
     /** Sign-out cleanup: this account's queue only. */
     suspend fun forgetAccount(accountId: String) = dao.deleteForAccount(accountId)
 

@@ -69,7 +69,7 @@ class SyncCoordinator @Inject constructor(
             val sent = engine.push(account)
             // A pull failure must not lose the upload result; it only means the
             // device keeps working from its local cache until the next refresh.
-            runCatching { pull.pull() }
+            pull.pull()
             sent
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -100,6 +100,24 @@ class SyncCoordinator @Inject constructor(
             detail = pass.lastError
         )
         pass
+    }
+
+    suspend fun listConflicts() = session.currentUserId()?.let { store.conflicts(it) } ?: emptyList()
+
+    suspend fun resolveConflict(id: Long, keepLocal: Boolean) {
+        mutex.withLock {
+            val account = session.currentUserId() ?: return@withLock
+            val row = store.conflicts(account).firstOrNull { it.id == id } ?: return@withLock
+            if (keepLocal) store.acceptLocalConflict(row)
+            else {
+                // Do not discard the queued edit if downloading the cloud copy fails.
+                pull.pull(ignoreOutboxId = id)
+                check(session.currentUserId() == account)
+                store.remove(id)
+            }
+            refreshCounts()
+        }
+        pushNow()
     }
 
     fun clear() { mutableState.value = SyncUiState() }

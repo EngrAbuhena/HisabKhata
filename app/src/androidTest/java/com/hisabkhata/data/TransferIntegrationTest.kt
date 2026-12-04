@@ -41,7 +41,7 @@ class TransferIntegrationTest {
     @Before fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, HisabDatabase::class.java).build()
-        repo = DataTransferRepository(db, context)
+        repo = DataTransferRepository(db, com.hisabkhata.data.cloud.CloudSession(null), context)
     }
     @After fun tearDown() { db.close() }
 

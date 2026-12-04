@@ -16,6 +16,17 @@ class HisabKhataApplication : Application() {
         AppLocale.useLatinNumberFormatting()
         // Restores a missing future job after an upgrade or normal app restart.
         backupScheduler.scheduleNext()
+        val syncConstraints = androidx.work.Constraints.Builder()
+            .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+            .build()
+        val syncRequest = androidx.work.PeriodicWorkRequestBuilder<com.hisabkhata.data.sync.AutoSyncWorker>(
+            15, java.util.concurrent.TimeUnit.MINUTES
+        ).setConstraints(syncConstraints).build()
+        androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "hisab_khata_auto_sync",
+            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+            syncRequest
+        )
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

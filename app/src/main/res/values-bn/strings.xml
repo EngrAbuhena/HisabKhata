@@ -435,4 +435,8 @@
     <string name="admin_create_submit">তৈরি করুন</string>
     <string name="settings_sync_success">সফলভাবে সিঙ্ক হয়েছে</string>
     <string name="settings_last_synced">সর্বশেষ সিঙ্ক: %1$s</string>
+    <string name="conflict_title">দ্বন্দ্ব সমাধান</string>
+    <string name="conflict_explanation">কোন কপি রাখবেন বেছে নিন। লোকাল রাখলে ক্লাউড কপি বদলাবে; ক্লাউড রাখলে অসংরক্ষিত লোকাল পরিবর্তন বদলাবে।</string>
+    <string name="conflict_keep_local">লোকাল রাখুন</string>
+    <string name="conflict_keep_cloud">ক্লাউড রাখুন</string>
 </resources>

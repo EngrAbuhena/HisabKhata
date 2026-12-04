@@ -7,6 +7,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.hisabkhata.data.local.entity.CashEntryEntity
 import com.hisabkhata.data.local.entity.LoanEntryEntity
+import com.hisabkhata.data.local.entity.NoteEntity
 import com.hisabkhata.data.local.entity.PersonEntity
 import com.hisabkhata.data.local.entity.PersonType
 import java.time.LocalDate
@@ -16,14 +17,16 @@ data class DatabaseBackup(
     val createdAt: Long,
     val people: List<PersonEntity>,
     val loans: List<LoanEntryEntity>,
-    val cash: List<CashEntryEntity>
+    val cash: List<CashEntryEntity>,
+    val notes: List<NoteEntity> = emptyList(),
+    val ownerAccountId: String? = null
 )
 
 class InvalidBackupException : IllegalArgumentException()
 
 object BackupCodec {
     const val FORMAT = "hisab-khata-backup"
-    const val VERSION = 1
+    const val VERSION = 2
     const val MAX_BYTES = 32 * 1024 * 1024
     private val minDate = LocalDate.of(1, 1, 1).toEpochDay()
     private val maxDate = LocalDate.of(9999, 12, 31).toEpochDay()
@@ -32,6 +35,7 @@ object BackupCodec {
     fun encode(backup: DatabaseBackup): String {
         validate(backup)
         val root = JsonObject().apply {
+            addProperty("ownerAccountId", backup.ownerAccountId)
             addProperty("format", FORMAT); addProperty("version", VERSION); addProperty("createdAt", backup.createdAt)
             add("people", JsonArray().apply { backup.people.forEach { p -> add(JsonObject().apply {
                 addProperty("id", p.id); addProperty("name", p.name); addProperty("phone", p.phone)
@@ -47,6 +51,20 @@ object BackupCodec {
                 addProperty("cost", e.cost); addProperty("description", e.description); addProperty("createdAt", e.createdAt)
                 addNullableLong("linkedLoanEntryId", e.linkedLoanEntryId)
             }) } })
+            add("notes", JsonArray().apply {
+                backup.notes.filter { it.isMine && it.deletedAtMs == null }.forEach { n ->
+                    add(JsonObject().apply {
+                        addProperty("id", n.id)
+                        addProperty("category", n.category)
+                        addProperty("title", n.title)
+                        addProperty("body", n.body)
+                        addProperty("isPublic", n.isPublic)
+                        addProperty("showAuthor", n.showAuthor)
+                        addProperty("pinned", n.pinned)
+                        addProperty("updatedAtMs", n.updatedAtMs)
+                    })
+                }
+            })
         }
         val json = root.toString()
         if (json.toByteArray(Charsets.UTF_8).size > MAX_BYTES) throw InvalidBackupException()
@@ -68,7 +86,8 @@ object BackupCodec {
             reader.strictness = com.google.gson.Strictness.STRICT
             val root = JsonParser.parseReader(reader).objectValue()
             if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) throw InvalidBackupException()
-            if (root.string("format") != FORMAT || root.long("version") != VERSION.toLong()) throw InvalidBackupException()
+            val version = root.long("version")
+            if (root.string("format") != FORMAT || version !in 1L..VERSION.toLong()) throw InvalidBackupException()
             val people = root.array("people").map { v -> v.objectValue().let { p ->
                 PersonEntity(p.long("id"), p.string("name"), p.string("phone"), p.string("note"), PersonType.valueOf(p.string("type")))
             } }
@@ -80,7 +99,23 @@ object BackupCodec {
                 CashEntryEntity(e.long("id"), e.long("date"), e.long("deposit"), e.long("cost"),
                     e.string("description"), e.long("createdAt"), e.nullableLong("linkedLoanEntryId"))
             } }
-            return DatabaseBackup(root.long("createdAt"), people, loans, cash).also(::validate)
+            val notes = if (version >= 2) {
+                root.array("notes").map { item ->
+                    val o = item.asJsonObject
+                    NoteEntity(
+                        id = o.long("id"),
+                        category = o.string("category").ifBlank { "Uncategorized" },
+                        title = o.string("title"),
+                        body = o.string("body"),
+                        isPublic = o.boolean("isPublic"),
+                        showAuthor = o.boolean("showAuthor"),
+                        pinned = o.boolean("pinned"),
+                        isMine = true,
+                        updatedAtMs = o.long("updatedAtMs")
+                    )
+                }
+            } else emptyList()
+            return DatabaseBackup(root.long("createdAt"), people, loans, cash, notes, root.get("ownerAccountId")?.takeUnless { it.isJsonNull }?.asString).also(::validate)
         } catch (e: InvalidBackupException) { throw e }
         catch (_: Exception) { throw InvalidBackupException() }
     }
@@ -88,6 +123,10 @@ object BackupCodec {
     fun validate(b: DatabaseBackup) {
         fun validIds(ids: List<Long>) = ids.all { it > 0 } && ids.toSet().size == ids.size
         if (!validIds(b.people.map { it.id }) || !validIds(b.loans.map { it.id }) || !validIds(b.cash.map { it.id })) throw InvalidBackupException()
+        if (!validIds(b.notes.map { it.id }) || b.notes.any {
+            !it.isMine || it.deletedAtMs != null || it.title.isBlank() || it.title.length > 200 ||
+                it.body.isBlank() || it.category.isBlank() || (it.showAuthor && !it.isPublic)
+        }) throw InvalidBackupException()
         if (b.people.any { it.name.isBlank() }) throw InvalidBackupException()
         val peopleIds = b.people.map { it.id }.toSet()
         val loans = b.loans.associateBy { it.id }
@@ -108,6 +147,11 @@ object BackupCodec {
     private fun JsonElement.objectValue(): JsonObject = if (isJsonObject) asJsonObject else throw InvalidBackupException()
     private fun JsonObject.array(key: String): JsonArray = get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: throw InvalidBackupException()
     private fun JsonObject.string(key: String): String = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString ?: throw InvalidBackupException()
+    private fun JsonObject.boolean(key: String): Boolean {
+        val value = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }
+            ?: throw InvalidBackupException()
+        return value.asBoolean
+    }
     private fun JsonObject.long(key: String): Long {
         val v = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString ?: throw InvalidBackupException()
         if (v.length > 20 || !integer.matches(v)) throw InvalidBackupException()

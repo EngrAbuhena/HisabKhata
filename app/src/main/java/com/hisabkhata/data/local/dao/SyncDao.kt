@@ -38,6 +38,9 @@ interface SyncDao {
     @Query("SELECT knownUpdatedAt FROM sync_ids WHERE entity = :entity AND localId = :localId")
     suspend fun knownUpdatedAt(entity: String, localId: Long): String?
 
+    @Query("SELECT * FROM sync_outbox WHERE accountId = :accountId")
+    suspend fun allQueued(accountId: String): List<SyncOutboxEntity>
+
     // ----------------------------------------------------------------- outbox ---
     @Insert
     suspend fun enqueue(row: SyncOutboxEntity): Long
@@ -67,6 +70,9 @@ interface SyncDao {
 
     @Query("SELECT COUNT(*) FROM sync_outbox WHERE accountId = :accountId AND state = 'CONFLICT'")
     suspend fun countConflicts(accountId: String): Int
+
+    @Query("SELECT * FROM sync_outbox WHERE accountId = :accountId AND state = 'CONFLICT' ORDER BY id ASC")
+    suspend fun conflicts(accountId: String): List<SyncOutboxEntity>
 
     @Query("DELETE FROM sync_outbox WHERE id = :id")
     suspend fun remove(id: Long): Int

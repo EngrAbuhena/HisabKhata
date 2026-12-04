@@ -46,10 +46,11 @@ class CloudPull @Inject constructor(
 ) {
     private val sync = db.syncDao()
 
-    suspend fun pull(): PullReport {
+    suspend fun pull(ignoreOutboxId: Long? = null): PullReport {
         val accountId = session.currentUserId() ?: return PullReport()
         // Rows with unsent local work are never overwritten by a cloud copy.
-        val pending: Set<Pair<SyncEntity, Long>> = sync.pending(accountId, PULL_BATCH)
+        val pending: Set<Pair<SyncEntity, Long>> = sync.allQueued(accountId)
+            .filter { it.id != ignoreOutboxId }
             .mapNotNull { row ->
                 val entity = SyncEntity.entries.firstOrNull { it.name == row.entity } ?: return@mapNotNull null
                 entity to row.localId

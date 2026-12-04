@@ -142,7 +142,7 @@ class DeleteConfirmationTest {
     }
 
     @Test fun replaceRequiresConfirmationAndLocalBackupCancelDoesNotDeleteFile() = runBlocking {
-        val transfer = DataTransferRepository(db, context)
+        val transfer = DataTransferRepository(db, com.hisabkhata.data.cloud.CloudSession(null), context)
         loans.addPerson("In backup", "", "", PersonType.LENT)
         val file = File(context.cacheDir, "guarded-restore-test.json")
         file.writeText(BackupCodec.encode(transfer.snapshot()))

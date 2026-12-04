@@ -1,9 +1,15 @@
 name: Signed Android release
 
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags:
       - 'v*'
+
+concurrency:
+  group: signed-release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -18,6 +24,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure wrapper is executable
+        run: chmod +x gradlew
       - name: Validate required signing secrets
         shell: bash
         env:
@@ -37,10 +45,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          [[ "$tag" =~ ^v[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo '::error::Invalid release tag.'; exit 1; }
-          version="${tag#v}"
           configured=$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          version="$configured"
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo '::error::Tag does not match Android versionName.'; exit 1
+          fi
           [[ "$version" == "$configured" ]] || { echo '::error::Tag does not match Android versionName.'; exit 1; }
           python3 scripts/release_notes.py "$tag" > "$RUNNER_TEMP/release-notes.md"
           echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
@@ -79,9 +89,18 @@ jobs:
           aab_sha=$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
           [[ -n "$apk_sha" && "$apk_sha" == "$aab_sha" ]] || { echo '::error::APK and AAB signing certificates do not match.'; exit 1; }
           sha256sum "$apk" "$aab" > SHA256SUMS.txt
+      - name: Save signed build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HisabKhata-${{ env.RELEASE_VERSION }}-signed
+          path: ${{ runner.temp }}/release-files/*
+          if-no-files-found: error
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.RELEASE_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Hisab Khata v${{ env.RELEASE_VERSION }}
           body_path: ${{ runner.temp }}/release-notes.md
           files: |
             ${{ runner.temp }}/release-files/HisabKhata-${{ env.RELEASE_VERSION }}.apk

@@ -1,0 +1,29 @@
+[33ma1784f9[m[33m ([m[1;36mHEAD[m[33m, [m[1;31morigin/main[m[33m)[m Release v1.6.0
+[33mb38ddcd[m Updated Release v1.5.0
+[33m4c99413[m Revert "Updated Release v1.5.0"
+[33ma076513[m Merge pull request #5 from EngrAbuhena/feature/android-accounts-notepad
+[33m6968e99[m Updated Release v1.5.0
+[33mb52a3ad[m Merge pull request #4 from EngrAbuhena/feature/android-accounts-notepad
+[33m6dd104c[m Updated Release v1.5.0 and sync bugs fixed
+[33ma2dd1f8[m Updated Release v1.5.0 and sync bugs solved
+[33md50b0d4[m Merge pull request #3 from EngrAbuhena/feature/android-accounts-notepad
+[33m89578b9[m Merge branch 'main' into feature/android-accounts-notepad
+[33m78de432[m Update release.yml
+[33meede772[m Update ci.yml
+[33m8b63689[m Release v1.5.0
+[33me9569de[m Merge pull request #2 from EngrAbuhena/feature/android-accounts-notepad
+[33mdb69f90[m Update ci.yml
+[33ma27670b[m Update ci.yml
+[33m56763b7[m Update release.yml
+[33m47e36a5[m Update ci.yml
+[33m3e721af[m Release v1.3.0 and v1.4.0
+[33m27fe456[m Merge pull request #1 from EngrAbuhena/feature/android-accounts-notepad
+[33m8515e44[m Add centered developer footer to Settings (v1.4.0)
+[33m41cd57e[m Add Local Only / FULL mode picker and Remember Me (v1.4.0)
+[33mda716ee[m Add Step 5 Notepad with private/public notes and author masking
+[33m65ef3a7[m Ship the Supabase schema inside the app repository
+[33m6e639c7[m Wire sync into the app, release v1.3.0 and update the docs
+[33mdc2d099[m Add offline-first account sync to the Android client
+[33m4eeeb64[m Add Bengali and English language settings
+[33m957d168[m Add opt-in automatic Drive backup
+[33macd7629[m Release Hisab Khata v1.0.0

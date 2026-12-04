@@ -25,13 +25,21 @@ data class ImportResult(val imported: Int, val duplicatesSkipped: Int, val error
 @Singleton
 class DataTransferRepository @Inject constructor(
     private val db: HisabDatabase,
+    private val session: com.hisabkhata.data.cloud.CloudSession,
     @ApplicationContext private val context: Context
 ) {
     private val sync = LoanCashSynchronizer(RoomLoanSyncStore(db),
         { name, desc -> context.getString(R.string.loan_cash_description, name, desc) })
 
     suspend fun snapshot(): DatabaseBackup = db.withTransaction {
-        DatabaseBackup(System.currentTimeMillis(), db.personDao().findAll(), db.loanEntryDao().findAll(), db.cashEntryDao().findAll())
+        DatabaseBackup(
+            System.currentTimeMillis(),
+            db.personDao().findAll(),
+            db.loanEntryDao().findAll(),
+            db.cashEntryDao().findAll(),
+            db.noteDao().findAllMineActive(),
+            session.currentUserId()
+        )
     }
 
     suspend fun markDuplicates(preview: ImportPreview): ImportPreview = db.withTransaction {
@@ -66,8 +74,16 @@ class DataTransferRepository @Inject constructor(
     }
 
     suspend fun restore(backup: DatabaseBackup, mode: RestoreMode) {
+        require(backup.ownerAccountId == null || backup.ownerAccountId == session.currentUserId()) {
+            "Sign in to the account that owns this backup before restoring it."
+        }
         BackupCodec.validate(backup) // Never alter the database for a malformed backup.
         db.withTransaction {
+            if (mode == RestoreMode.REPLACE) {
+                // Preserve other authors’ feed entries; restored notes receive fresh local IDs.
+                db.noteDao().findAllMineActive().forEach { db.noteDao().hardDelete(it.id) }
+            }
+            backup.notes.forEach { db.noteDao().insert(it.copy(id = 0, isMine = true, authorDisplayName = null)) }
             when (mode) {
                 RestoreMode.REPLACE -> {
                     db.cashEntryDao().deleteAll(); db.loanEntryDao().deleteAll(); db.personDao().deleteAll()

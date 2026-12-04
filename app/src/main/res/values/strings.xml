@@ -444,4 +444,8 @@ People created: %4$d</string>
     <string name="admin_create_submit">Create</string>
     <string name="settings_sync_success">Successfully Synced</string>
     <string name="settings_last_synced">Last synced: %1$s</string>
+    <string name="conflict_title">Resolve conflicts</string>
+    <string name="conflict_explanation">Choose which copy to keep. Keep Local overwrites the cloud copy; Keep Cloud replaces your unsent edit.</string>
+    <string name="conflict_keep_local">Keep Local</string>
+    <string name="conflict_keep_cloud">Keep Cloud</string>
 </resources>

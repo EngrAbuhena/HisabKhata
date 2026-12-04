@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0]
+
+### Added
+- Backup format v2 includes owned notes, categories, visibility, pins, and owner account metadata.
+- JSON and Drive use the same snapshot; legacy v1 backups remain readable.
+- Network-constrained periodic sync (15-minute minimum; Android may defer execution).
+- Settings conflict dialog with explicit Keep Local / Keep Cloud choices.
+
+### Changed
+- Cloud pulls protect all queued edits including conflicts, not just the first batch.
+- Account-owned backups require the owning account to restore.
+
 ## [1.3.0]
 
 ### Added

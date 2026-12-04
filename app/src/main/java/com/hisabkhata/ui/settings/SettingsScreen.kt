@@ -92,11 +92,26 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    val conflicts = kotlinx.coroutines.flow.MutableStateFlow<List<com.hisabkhata.data.local.entity.SyncOutboxEntity>>(emptyList())
+    val conflictError = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    fun showConflicts() = viewModelScope.launch { conflicts.value = sync.listConflicts() }
+    fun closeConflicts() { conflicts.value = emptyList() }
+    fun resolve(id: Long, local: Boolean) = viewModelScope.launch {
+        try {
+            sync.resolveConflict(id, local)
+            conflictError.value = null
+            conflicts.value = sync.listConflicts()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { conflictError.value = e.message }
+    }
+
     fun syncNow() = viewModelScope.launch { sync.pushNow() }
 
     /** Signing out never discards queued work; the warning states that explicitly. */
     fun signOut() = viewModelScope.launch {
         sync.pushNow()
+        preferences.setRememberMe(false)
+        preferences.setSavedRefreshToken(null)
         session.signOut()
         sync.clear()
     }
@@ -113,6 +128,25 @@ fun SettingsScreen(
     val mode by viewModel.theme.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val conflicts by viewModel.conflicts.collectAsStateWithLifecycle()
+    val conflictError by viewModel.conflictError.collectAsStateWithLifecycle()
+    conflicts.firstOrNull()?.let { conflict ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::closeConflicts,
+            title = { Text(stringResource(R.string.conflict_title)) },
+            text = { Column {
+                Text("${conflict.entity} #${conflict.localId}")
+                Text(stringResource(R.string.conflict_explanation))
+                conflictError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            } },
+            confirmButton = { TextButton(onClick = { viewModel.resolve(conflict.id, true) }) {
+                Text(stringResource(R.string.conflict_keep_local))
+            } },
+            dismissButton = { TextButton(onClick = { viewModel.resolve(conflict.id, false) }) {
+                Text(stringResource(R.string.conflict_keep_cloud))
+            } }
+        )
+    }
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -133,6 +167,11 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.settings_switch_to_full))
+                }
+            }
+            if (syncState.conflicts > 0) {
+                OutlinedButton(onClick = { viewModel.showConflicts() }) {
+                    Text(stringResource(R.string.conflict_title))
                 }
             }
             AccountCard(
