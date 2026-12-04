@@ -53,3 +53,7 @@
 # import uses Android SAX/ZIP, and PDF export uses android.graphics.pdf.PdfDocument.
 -keep class com.google.gson.** { *; }
 -keep class org.dhatim.fastexcel.** { *; }
+
+# SLF4J 1.x optionally probes this binding and falls back to no-op logging
+# when no implementation is bundled. Suppress only the optional binder warning.
+-dontwarn org.slf4j.impl.StaticLoggerBinder
