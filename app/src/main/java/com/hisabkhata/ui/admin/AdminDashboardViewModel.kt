@@ -82,6 +82,16 @@ class AdminDashboardViewModel @Inject constructor(
         }
     }
 
+    fun resetPassword(profile: AdminProfile, password: String, done: () -> Unit) {
+        if (_state.value.myRole != "superadmin") return
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            runCatching { repo.resetPassword(profile.userId, password) }
+                .onSuccess { done(); refresh() }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = e.message) } }
+        }
+    }
+
     fun createUser(email: String, password: String, displayName: String, role: String, onDone: () -> Unit) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }

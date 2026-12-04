@@ -1,19 +1,24 @@
-# Upload and automatic release
+# Hisab Khata v1.7.1 — GitHub-ready source
 
-1. Extract this ZIP. Copy its CONTENTS into your existing repository root (next to .git).
-   Do not copy a parent folder, and do not create another HisabKhata directory.
-   Include the hidden .github directory. This ZIP contains no .git repository.
-2. One-time signing setup is REQUIRED: run bash scripts/setup_release_signing.sh
-   on a trusted computer, or configure KEYSTORE_BASE64, KEYSTORE_PASSWORD,
-   KEY_ALIAS and KEY_PASSWORD under GitHub Settings > Secrets and variables > Actions.
-   Use the existing upload/release key if already published. Never commit a private key.
-3. Commit and push the extracted files to main. Uploading the ZIP itself does NOT
-   build the project. GitHub web uploads must include the extracted folders and .github.
-4. Open Actions > Signed Android release. It runs on main pushes, v* tags, or Run workflow.
-5. When successful, download APK and AAB from Releases > Hisab Khata v1.7.0,
-   or from the signed workflow artifact. Missing secrets fail clearly; unsigned
-   APKs are not published as signed releases.
+1. Extract this ZIP. Copy the CONTENTS into your repository root, alongside .git.
+   Include the hidden .github folder. Do not nest another HisabKhata directory.
+2. Commit and push to main. The included user-provided release workflow runs
+   automatically (or use Actions > Signed Android release > Run workflow).
+3. The four release signing secrets must already be configured in GitHub Actions.
+   Never upload a keystore or password to the repository.
+4. Download the signed APK/AAB from Releases > Hisab Khata v1.7.1 after success.
+   Uploading this ZIP as a single file does not trigger an Android source build.
 
-For subsequent releases increase versionCode/versionName and add matching changelog
-notes before pushing main. Avoid reusing published versions/tags.
-Google Play publication remains a separate manual step.
+## Backend
+The connected Supabase project has the password endpoints and database gates
+already deployed. You do not need to rerun the included migrations there.
+For a separate project follow docs/TEMPORARY-PASSWORDS.md. Source ZIP upload alone
+does not deploy Edge Functions or migrations to a different backend.
+
+## New user/recovery flow
+Superadmin creates a user with an 8–128 character temporary password, or uses Reset
+password on an existing non-Superadmin user. Share it securely. After signing in,
+the user must enter the temporary password again and choose a different new
+password before accessing the app. Normal Admin accounts cannot create/reset users.
+
+See docs/TEMPORARY-PASSWORDS.md for acceptance tests and offline-cache limitations.

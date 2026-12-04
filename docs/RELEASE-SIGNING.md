@@ -21,8 +21,8 @@ KEY_ALIAS, and KEY_PASSWORD without printing them. Review Actions permissions,
 versionCode, versionName, and CHANGELOG.md before pushing the matching release tag:
 
 ```sh
-git tag v1.7.0
-git push origin v1.7.0
+git tag v1.7.1
+git push origin v1.7.1
 ```
 
 Only do this once the commit is pushed and tests pass. Download APK/AAB and

@@ -439,4 +439,13 @@
     <string name="conflict_explanation">কোন কপি রাখবেন বেছে নিন। লোকাল রাখলে ক্লাউড কপি বদলাবে; ক্লাউড রাখলে অসংরক্ষিত লোকাল পরিবর্তন বদলাবে।</string>
     <string name="conflict_keep_local">লোকাল রাখুন</string>
     <string name="conflict_keep_cloud">ক্লাউড রাখুন</string>
+    <string name="password_change_title">আপনার পাসওয়ার্ড বেছে নিন</string>
+    <string name="password_change_help">অ্যাপ ব্যবহারের আগে অস্থায়ী পাসওয়ার্ড বদলাতে হবে। 8 থেকে 128 অক্ষরের ভিন্ন পাসওয়ার্ড দিন।</string>
+    <string name="password_temporary">অস্থায়ী পাসওয়ার্ড</string>
+    <string name="password_new">নতুন পাসওয়ার্ড</string>
+    <string name="password_confirm">নতুন পাসওয়ার্ড নিশ্চিত করুন</string>
+    <string name="password_save">পাসওয়ার্ড সংরক্ষণ করুন</string>
+    <string name="password_cancel">বাতিল / সাইন আউট</string>
+    <string name="password_reset_title">পাসওয়ার্ড রিসেট</string>
+    <string name="password_reset_help">8 থেকে 128 অক্ষরের অস্থায়ী পাসওয়ার্ড দিন। ব্যবহারকারীকে নিরাপদে জানান। পরবর্তী সাইন ইনে এটি বদলাতে হবে।</string>
 </resources>

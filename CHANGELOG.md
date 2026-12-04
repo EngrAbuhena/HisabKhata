@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.1]
+
+### Added
+- Superadmin-created accounts use temporary passwords and must change them before entering the app.
+- Superadmin password recovery issues a temporary password and requires a new user-selected password.
+- Authenticated account-password Edge Function with server-side role checks.
+
 ## [1.7.0]
 
 ### Added

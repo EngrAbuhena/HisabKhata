@@ -448,4 +448,13 @@ People created: %4$d</string>
     <string name="conflict_explanation">Choose which copy to keep. Keep Local overwrites the cloud copy; Keep Cloud replaces your unsent edit.</string>
     <string name="conflict_keep_local">Keep Local</string>
     <string name="conflict_keep_cloud">Keep Cloud</string>
+    <string name="password_change_title">Choose your password</string>
+    <string name="password_change_help">You must replace your temporary password before using the app. Use 8 to 128 characters and a different password.</string>
+    <string name="password_temporary">Temporary password</string>
+    <string name="password_new">New password</string>
+    <string name="password_confirm">Confirm new password</string>
+    <string name="password_save">Save password</string>
+    <string name="password_cancel">Cancel / Sign out</string>
+    <string name="password_reset_title">Reset password</string>
+    <string name="password_reset_help">Set a temporary password with 8 to 128 characters. Share it securely with the user. They must change it on their next sign-in.</string>
 </resources>

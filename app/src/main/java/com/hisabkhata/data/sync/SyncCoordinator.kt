@@ -56,6 +56,11 @@ class SyncCoordinator @Inject constructor(
      * copy, and so a freshly migrated device publishes its data before pulling.
      */
     suspend fun pushNow(): SyncPass? = mutex.withLock {
+        if (session.account.value != null) {
+            try { session.checkPasswordRequirement() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { return@withLock null }
+        }
         val account = session.currentUserId() ?: return@withLock null
         mutableState.value = mutableState.value.copy(status = SyncStatus.SYNCING)
         val pass = try {

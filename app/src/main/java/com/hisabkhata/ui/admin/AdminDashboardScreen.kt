@@ -76,6 +76,27 @@ fun AdminDashboardScreen(
     val disabledUsers = totalUsers - activeUsers
     val notesCount = state.publicNotes.size
     var showCreateDialog by remember { mutableStateOf(false) }
+    var resetTarget by remember { mutableStateOf<AdminProfile?>(null) }
+    var temporaryPassword by remember { mutableStateOf("") }
+    resetTarget?.let { target ->
+        AlertDialog(onDismissRequest = { resetTarget = null; temporaryPassword = "" },
+            title = { Text(stringResource(R.string.password_reset_title)) },
+            text = { Column {
+                Text(target.displayName)
+                Text(stringResource(R.string.password_reset_help))
+                OutlinedTextField(temporaryPassword, { temporaryPassword = it },
+                    label = { Text(stringResource(R.string.password_temporary)) }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            } },
+            confirmButton = { Button(enabled = !state.loading && temporaryPassword.length in 8..128,
+                onClick = { viewModel.resetPassword(target, temporaryPassword) {
+                    resetTarget = null; temporaryPassword = ""
+                } }) { Text(stringResource(R.string.password_reset_title)) } },
+            dismissButton = { TextButton(onClick = { resetTarget = null; temporaryPassword = "" }) {
+                Text(stringResource(R.string.cancel))
+            } })
+    }
 
     if (showCreateDialog) {
         CreateUserDialog(
@@ -156,6 +177,7 @@ fun AdminDashboardScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = { showCreateDialog = true },
+                    enabled = state.myRole == "superadmin",
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -218,7 +240,8 @@ fun AdminDashboardScreen(
                                 profile = profile,
                                 isSuperAdminCaller = state.myRole == "superadmin",
                                 onToggleStatus = { viewModel.toggleUserStatus(profile) },
-                                onToggleRole = { viewModel.toggleUserRole(profile) }
+                                onToggleRole = { viewModel.toggleUserRole(profile) },
+                                onResetPassword = { temporaryPassword = ""; resetTarget = profile }
                             )
                         }
                     }
@@ -322,7 +345,8 @@ private fun UserRowCard(
     profile: AdminProfile,
     isSuperAdminCaller: Boolean,
     onToggleStatus: () -> Unit,
-    onToggleRole: () -> Unit
+    onToggleRole: () -> Unit,
+    onResetPassword: () -> Unit
 ) {
     val isActive = profile.status == "active"
     val roleBg = when (profile.role) {
@@ -380,6 +404,9 @@ private fun UserRowCard(
                 }
             }
             if (profile.role != "superadmin" && isSuperAdminCaller) {
+                OutlinedButton(onClick = onResetPassword) {
+                    Text(stringResource(R.string.password_reset_title))
+                }
                 OutlinedButton(
                     onClick = onToggleRole,
                     shape = RoundedCornerShape(10.dp)
@@ -417,7 +444,8 @@ private fun CreateUserDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.admin_user_password)) },
+                    label = { Text(stringResource(R.string.password_temporary)) },
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -447,7 +475,7 @@ private fun CreateUserDialog(
         confirmButton = {
             Button(
                 onClick = { onCreate(email, password, name, role) },
-                enabled = email.contains('@') && password.length >= 6
+                enabled = email.contains('@') && password.length in 8..128
             ) {
                 Text(stringResource(R.string.admin_create_submit))
             }

@@ -37,7 +37,21 @@ open class CloudSession @Inject constructor(private val auth: Auth?) {
     private val mutableAccount = MutableStateFlow<CloudAccount?>(null)
     val account: StateFlow<CloudAccount?> = mutableAccount.asStateFlow()
 
-    fun currentUserId(): String? = mutableAccount.value?.userId
+    private val passwordRequired = MutableStateFlow(false)
+    val mustChangePassword = passwordRequired.asStateFlow()
+    fun currentUserId(): String? = mutableAccount.value?.userId?.takeUnless { passwordRequired.value }
+
+    suspend fun checkPasswordRequirement() {
+        val token = auth?.currentAccessTokenOrNull() ?: error("Not signed in")
+        val response = PasswordApi.call(token, "status")
+        passwordRequired.value = response["required"]?.toString() != "false"
+    }
+
+    suspend fun changeTemporaryPassword(current: String, password: String) {
+        val token = auth?.currentAccessTokenOrNull() ?: error("Not signed in")
+        PasswordApi.call(token, "change", mapOf("current_password" to current, "password" to password))
+        passwordRequired.value = false
+    }
 
     suspend fun signIn(email: String, password: String): SignInOutcome {
         val auth = auth ?: return SignInOutcome.Failed(SignInFailure.UNEXPECTED)
@@ -50,6 +64,7 @@ open class CloudSession @Inject constructor(private val auth: Auth?) {
             if (user == null) {
                 SignInOutcome.Failed(SignInFailure.UNEXPECTED)
             } else {
+                checkPasswordRequirement()
                 mutableAccount.value = CloudAccount(user.id, user.email)
                 SignInOutcome.Success
             }
@@ -67,6 +82,7 @@ open class CloudSession @Inject constructor(private val auth: Auth?) {
         return try {
             auth.refreshSession(refreshToken)
             val user = auth.currentSessionOrNull()?.user ?: return false
+            checkPasswordRequirement()
             mutableAccount.value = CloudAccount(user.id, user.email)
             true
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
@@ -81,6 +97,7 @@ open class CloudSession @Inject constructor(private val auth: Auth?) {
         // app never keeps a stale owner visible to the next person using the phone.
         runCatching { auth?.signOut() }
         mutableAccount.value = null
+        passwordRequired.value = false
     }
 
     private fun classify(error: Exception): SignInFailure {

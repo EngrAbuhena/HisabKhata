@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.hisabkhata.data.settings.AppLocale
 import com.hisabkhata.data.settings.AppMode
 import com.hisabkhata.data.settings.AppPreferences
@@ -33,6 +35,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppLocale.useLatinNumberFormatting()
+        lifecycleScope.launch {
+            if (session.account.value != null) {
+                try { session.checkPasswordRequirement() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { /* Server RLS still denies temporary-password access. */ }
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             val account by session.account.collectAsStateWithLifecycle()
+            val passwordRequired by session.mustChangePassword.collectAsStateWithLifecycle()
             val appMode by preferences.appMode.collectAsStateWithLifecycle()
             val rememberMe by preferences.rememberMe.collectAsStateWithLifecycle()
             val palette by preferences.colorPalette.collectAsStateWithLifecycle()
@@ -62,13 +72,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
             HisabKhataTheme(darkTheme = dark, palette = palette) {
-                when (appMode) {
+                if (account != null && passwordRequired) {
+                    com.hisabkhata.ui.auth.ChangePasswordScreen()
+                } else when (appMode) {
                     AppMode.UNSET -> ModeSelectionScreen(
                         onSelectLocalOnly = { preferences.setAppMode(AppMode.LOCAL_ONLY) },
                         onSelectFull = { preferences.setAppMode(AppMode.FULL) }
                     )
                     AppMode.LOCAL_ONLY -> HisabKhataRoot()
-                    AppMode.FULL -> if (account == null && !rememberMe) SignInScreen() else HisabKhataRoot()
+                    AppMode.FULL -> when {
+                        account == null && rememberMe -> androidx.compose.material3.CircularProgressIndicator()
+                        account == null -> SignInScreen()
+                        else -> HisabKhataRoot()
+                    }
                 }
             }
         }

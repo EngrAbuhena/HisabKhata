@@ -130,28 +130,13 @@ class AdminRepository @Inject constructor(
 
     suspend fun createUser(email: String, password: String, displayName: String, role: String) {
         val token = auth.currentAccessTokenOrNull() ?: error("Not signed in")
-        withContext(Dispatchers.IO) {
-            val url = java.net.URL("${BuildConfig.SUPABASE_URL}/functions/v1/quick-handler")
-            val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-                setRequestProperty("Authorization", "Bearer $token")
-            }
-            val payload = buildJsonObject {
-                put("email", JsonPrimitive(email.trim()))
-                put("password", JsonPrimitive(password))
-                put("display_name", JsonPrimitive(displayName.trim()))
-                put("role", JsonPrimitive(role))
-            }.toString()
-            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val errBody = runCatching { conn.errorStream?.bufferedReader()?.readText() }.getOrNull()
-                error(errBody?.takeIf { it.isNotBlank() } ?: "Create user failed (HTTP $code)")
-            }
-        }
+        PasswordApi.call(token, "create", mapOf("email" to email.trim(), "password" to password,
+            "display_name" to displayName.trim(), "role" to role))
+    }
+
+    suspend fun resetPassword(userId: String, password: String) {
+        val token = auth.currentAccessTokenOrNull() ?: error("Not signed in")
+        PasswordApi.call(token, "reset", mapOf("user_id" to userId, "password" to password))
     }
 
     private fun JsonObject.str(key: String): String? =
